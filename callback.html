@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Jost:wght@400&display=swap"><link rel="stylesheet" href="style.css"><title>Sign-in code · Found on Feed</title></head><body><main>
+<p class="k">FOUND ON FEED</p><h1>TikTok sign-in</h1>
+<div id="out"><p>Waiting for TikTok…</p></div>
+<script>
+const q=new URLSearchParams(location.search),o=document.getElementById('out');
+const t=s=>{const e=document.createElement('p');e.textContent=s;return e};
+o.innerHTML='';
+if(q.get('code')){o.append(t('Copy this code and paste it where the drafts script asks for it. It works once and expires in a few minutes.'));const c=document.createElement('code');c.textContent=q.get('code');o.append(c);if(q.get('state'))o.append(t('State: '+q.get('state')))}
+else if(q.get('error')){o.append(t('TikTok returned an error: '+q.get('error')+' '+(q.get('error_description')||'')))}
+else o.append(t('No code in this link. Start the sign-in from the drafts script.'));
+</script>
+<footer><a href="./">Home</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></footer></main></body></html>

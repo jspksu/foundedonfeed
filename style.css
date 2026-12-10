@@ -1,0 +1,5 @@
+:root{--bg:#F1EBE3;--ink:#201F20;--mute:#6f6259;--bur:#702B39}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Jost,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:56px 22px}h1,h2{font-family:"EB Garamond",Georgia,serif;font-weight:400;line-height:1.1}
+h1{font-size:46px;margin:0 0 12px}h2{font-size:28px;margin:32px 0 8px}.k{letter-spacing:.25em;font-size:12px;color:var(--mute)}
+a{color:var(--bur)}footer{margin-top:48px;font-size:14px;color:var(--mute)}code{background:#fff;padding:12px;display:block;font-size:18px;word-break:break-all;border-radius:8px}
