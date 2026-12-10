@@ -5,6 +5,10 @@ Usage: python3 render.py SPEC.json OUT_POST_DIR
 SPEC: {"id":"021","title":"...","type":"personal|discovery|interactive|video",
        "caption":"...", "slides":[{"image":"/path/src.png","text":"optional serif overlay","sub":"optional small line",
        "position":"top|middle"}], "sources":["https://..."]}
+Price-card slide (discovery/interactive): {"product":{"name":"...","price":"£24.99","store":"Amazon UK",
+       "url":"https://www.amazon.co.uk/dp/...","checked":"2026-12-18","screenshot":"/path/optional.png"}}
+  Renders a real screenshot or product photo of THAT listing on top (never an AI image as the product), and a card
+  with the name, price, "Amazon UK · price checked 18 Dec" and "save this for later". No screenshot = text card only.
 Personal posts must have no overlay text. Output: OUT_POST_DIR/Final slides/NN.jpg, overview.jpg, CAPTION.md.
 Exit code 0 even with WARN lines; the caller fixes every WARN and re-runs until none remain."""
 import json, sys, os, hashlib
@@ -50,12 +54,41 @@ def overlay(im, text, sub, pos, warns, n):
     if sub:
         d.text((W // 2, y + lh * len(lines) + 24), sub, font=ImageFont.truetype(SANS, 38), fill=IVORY, anchor="mt")
 
+def price_card(p, warns, n):
+    im = Image.new("RGB", (W, H), IVORY); d = ImageDraw.Draw(im)
+    for k in ("name", "price", "url", "checked"):
+        if not p.get(k): warns.append(f"WARN slide {n}: price card missing '{k}' (prices must be real and checked)")
+    top = SAFE_TOP + 40
+    if p.get("screenshot"):
+        sc = Image.open(p["screenshot"]).convert("RGB"); maxw, maxh = W - 2 * SAFE_SIDE, 700
+        r = min(maxw / sc.width, maxh / sc.height); sc = sc.resize((round(sc.width * r), round(sc.height * r)), Image.LANCZOS)
+        if min(sc.size) < 300: warns.append(f"WARN slide {n}: screenshot too small, will look soft")
+        im.paste(sc, ((W - sc.width) // 2, top)); top += sc.height + 60
+    else:
+        top = 560
+    sans = lambda z: ImageFont.truetype(SANS, z); serif = lambda z: ImageFont.truetype(SERIF, z)
+    lines = wrap(d, p.get("name", ""), serif(60), W - 2 * SAFE_SIDE)[:3]
+    for l in lines: d.text((W // 2, top), l, font=serif(60), fill=INK, anchor="mt"); top += 74
+    top += 20; d.text((W // 2, top), p.get("price", ""), font=serif(130), fill=(112, 43, 57), anchor="mt"); top += 170
+    try:
+        import datetime; dt = datetime.date.fromisoformat(p.get("checked", "")); when = f"{dt.day} {dt.strftime('%b')}"
+    except Exception: when = p.get("checked", "?")
+    d.text((W // 2, top), f"{p.get('store', 'Amazon UK')}  ·  price checked {when}", font=sans(36), fill=(73, 51, 44), anchor="mt"); top += 80
+    d.text((W // 2, top), "save this for later", font=sans(40), fill=INK, anchor="mt"); top += 60
+    if top > SAFE_BOTTOM: warns.append(f"WARN slide {n}: price card runs into TikTok's caption area; shorten the name or use a smaller screenshot")
+    return im
+
 def main(spec_path, out):
     s = json.load(open(spec_path, encoding="utf-8")); warns, oks = [], []
     os.makedirs(os.path.join(out, "Final slides"), exist_ok=True)
     slides, hashes = [], set()
     if not 3 <= len(s["slides"]) <= 10: warns.append(f"WARN {len(s['slides'])} slides; use 3 to 10")
     for n, sl in enumerate(s["slides"], 1):
+        if sl.get("product"):
+            if s["type"] == "personal": warns.append(f"WARN slide {n}: no price cards on personal posts")
+            im = price_card(sl["product"], warns, n)
+            s.setdefault("sources", []).append(sl["product"].get("url", "")) if sl["product"].get("url") else None
+            p = os.path.join(out, "Final slides", f"{n:02d}.jpg"); im.save(p, quality=92); slides.append(im); continue
         src = Image.open(sl["image"])
         if min(src.size) < 700: warns.append(f"WARN slide {n}: source only {src.size[0]}x{src.size[1]}, will look soft")
         im = cover(src)
@@ -77,7 +110,7 @@ def main(spec_path, out):
     if len(tags) > 5: warns.append(f"WARN {len(tags)} hashtags; keep to 5 or fewer")
     if s["type"] in ("discovery", "interactive") and "£" in json.dumps(s, ensure_ascii=False) and not s.get("sources"):
         warns.append("WARN prices shown but no sources listed")
-    if s["type"] != "personal" and not any(sl.get("text") for sl in s["slides"]):
+    if s["type"] != "personal" and not any(sl.get("text") or sl.get("product") for sl in s["slides"]):
         warns.append("WARN discovery post has no text on any slide; add a cover line")
     open(os.path.join(out, "CAPTION.md"), "w", encoding="utf-8").write(
         cap + "\n\nPublishing note: enable the TikTok AI-generated content label (realistic generated content). No affiliate links.\n")
