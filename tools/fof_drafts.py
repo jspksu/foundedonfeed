@@ -2,7 +2,7 @@
 """Found on Feed drafts tool. Sends slide posts to the @foundedonfeed TikTok INBOX AS DRAFTS ONLY.
 
 It never publishes: every upload uses post_mode MEDIA_UPLOAD (the creator's inbox), and the
-script refuses to run if that ever changes. Secrets live outside this repo, in
+script refuses to run if that ever changes. Secrets live outside this repo, in $FOF_HOME if set, else
   %USERPROFILE%\\.foundedonfeed\\secrets.json   {"client_key": "...", "client_secret": "..."}
   %USERPROFILE%\\.foundedonfeed\\tokens.json    (written by `auth`)
 
@@ -22,7 +22,8 @@ SITE = "https://jspksu.github.io/foundedonfeed"
 REDIRECT = SITE + "/callback.html"
 SCOPES = "user.info.basic,user.info.profile,user.info.stats,video.list,video.upload,video.publish"
 API = "https://open.tiktokapis.com"
-HOME = os.path.join(os.path.expanduser("~"), ".foundedonfeed")
+# Where secrets.json/tokens.json live. Cloud runs set FOF_HOME to the project's private folder.
+HOME = os.environ.get("FOF_HOME") or os.path.join(os.path.expanduser("~"), ".foundedonfeed")
 REPO = os.environ.get("FOF_SITE_REPO", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 POST_MODE = "MEDIA_UPLOAD"  # inbox draft. NEVER change to DIRECT_POST.
 
