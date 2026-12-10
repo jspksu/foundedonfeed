@@ -1,0 +1,5 @@
+secrets.json
+tokens.json
+state.json
+.foundedonfeed/
+__pycache__/
